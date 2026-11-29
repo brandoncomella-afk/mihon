@@ -79,6 +79,11 @@ class ReaderPreferences(
         true,
     )
 
+    val webtoonDualScreen: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_webtoon_dual_screen",
+        false,
+    )
+
     val imageScaleType: Preference<Int> = preferenceStore.getInt("pref_image_scale_type_key", 1)
 
     val zoomStart: Preference<Int> = preferenceStore.getInt("pref_zoom_start_key", 1)

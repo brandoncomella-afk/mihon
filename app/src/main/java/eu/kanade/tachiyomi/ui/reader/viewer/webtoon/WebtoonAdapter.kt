@@ -25,6 +25,11 @@ class WebtoonAdapter(
         get() = webtoonItems.items
 
     /**
+     * Adapter of the second screen, which shows the same items and gets the same updates.
+     */
+    var mirror: WebtoonAdapter? = null
+
+    /**
      * Context that has been wrapped to use the correct theme values based on the
      * current app theme and reader background color
      */
@@ -37,11 +42,14 @@ class WebtoonAdapter(
     fun setChapters(chapters: ViewerChapters, forceTransition: Boolean) {
         val oldItems = items
         webtoonItems.setChapters(chapters, forceTransition)
-        DiffUtil.calculateDiff(Callback(oldItems, items)).dispatchUpdatesTo(this)
+        val diff = DiffUtil.calculateDiff(Callback(oldItems, items))
+        diff.dispatchUpdatesTo(this)
+        mirror?.let { mirror -> diff.dispatchUpdatesTo(mirror) }
     }
 
     fun refresh() {
         readerThemedContext = viewer.activity.createReaderThemeContext()
+        mirror?.refresh()
     }
 
     /**

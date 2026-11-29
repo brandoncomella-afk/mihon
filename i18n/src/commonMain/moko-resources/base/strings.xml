@@ -404,6 +404,8 @@
     <string name="pref_page_rotate">Rotate wide pages to fit</string>
     <string name="pref_page_rotate_invert">Flip orientation of rotated wide pages</string>
     <string name="pref_double_tap_zoom">Double tap to zoom</string>
+    <string name="pref_webtoon_dual_screen">Continue on second screen</string>
+    <string name="pref_webtoon_dual_screen_summary">Shows the rest of the strip on a second display, such as the bottom screen of a dual-screen handheld. Applies the next time a chapter is opened</string>
     <string name="pref_cutout_short">Show content in cutout area</string>
     <string name="pref_page_transitions">Animate page transitions</string>
     <string name="pref_load_ahead_only_over_wifi">Load ahead only on Wi-Fi</string>

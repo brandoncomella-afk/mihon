@@ -4,6 +4,7 @@ import android.graphics.ColorFilter
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -87,6 +88,8 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 
     private val webtoonItems = WebtoonItems()
 
+    private var dualScreen: WebtoonDualScreen? = null
+
     /**
      * Adapter of the recycler view.
      */
@@ -111,6 +114,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     onScrolled()
+                    dualScreen?.sync()
                     tracker.onScrolledBy(
                         dy = dy.toFloat(),
                         firstVisible = layoutManager.findFirstVisibleItemPosition(),
@@ -193,6 +197,35 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             pageViews.forEach { it.pageColorFilter = pageFilter }
         }
         AndroidView(factory = { frame }, modifier = modifier)
+        DisposableEffect(Unit) {
+            if (readerPreferences.webtoonDualScreen.get()) startDualScreen()
+            onDispose { stopDualScreen() }
+        }
+    }
+
+    /**
+     * Creates the adapter of the second screen, which gets every update of the first one.
+     */
+    fun createMirrorAdapter(): WebtoonAdapter {
+        return WebtoonAdapter(this, webtoonItems).also { adapter.mirror = it }
+    }
+
+    private fun startDualScreen() {
+        val display = WebtoonDualScreen.findDisplay(activity, frame.display) ?: return
+        val dualScreen = WebtoonDualScreen(this, display, scrollDistance)
+        this.dualScreen = dualScreen
+        dualScreen.show()
+        // Both screens draw the strip at the width of the narrower one
+        val padding = (frame.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels)
+            .minus(dualScreen.contentWidth).coerceAtLeast(0) / 2
+        frame.setPadding(padding, 0, padding, 0)
+    }
+
+    private fun stopDualScreen() {
+        dualScreen?.dismiss()
+        dualScreen = null
+        adapter.mirror = null
+        frame.setPadding(0, 0, 0, 0)
     }
 
     /**
@@ -200,6 +233,7 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      */
     override fun destroy() {
         super.destroy()
+        stopDualScreen()
         scope.cancel()
     }
 
@@ -266,10 +300,10 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     private fun refreshAdapter() {
         val position = layoutManager.findLastEndVisibleItemPosition()
         adapter.refresh()
-        adapter.notifyItemRangeChanged(
-            max(0, position - 3),
-            min(position + 3, adapter.itemCount - 1),
-        )
+        val start = max(0, position - 3)
+        val count = min(position + 3, adapter.itemCount - 1)
+        adapter.notifyItemRangeChanged(start, count)
+        adapter.mirror?.notifyItemRangeChanged(start, count)
     }
 }
 
