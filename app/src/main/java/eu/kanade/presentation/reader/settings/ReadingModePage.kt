@@ -207,6 +207,14 @@ private fun ColumnScope.WebtoonViewerSettings(viewModel: ReaderSettingsViewModel
         label = stringResource(MR.strings.pref_webtoon_disable_zoom_out),
         pref = viewModel.preferences.webtoonDisableZoomOut,
     )
+
+    val webtoonDualScreen by viewModel.preferences.webtoonDualScreen.collectAsState()
+    if (webtoonDualScreen) {
+        CheckboxItem(
+            label = stringResource(MR.strings.pref_webtoon_dual_screen_fill_top),
+            pref = viewModel.preferences.webtoonDualScreenFillTop,
+        )
+    }
 }
 
 @Composable

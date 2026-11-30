@@ -376,6 +376,11 @@ data object SettingsReaderScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_webtoon_dual_screen),
                     subtitle = stringResource(MR.strings.pref_webtoon_dual_screen_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.webtoonDualScreenFillTop,
+                    title = stringResource(MR.strings.pref_webtoon_dual_screen_fill_top),
+                    subtitle = stringResource(MR.strings.pref_webtoon_dual_screen_fill_top_summary),
+                ),
             ),
         )
     }

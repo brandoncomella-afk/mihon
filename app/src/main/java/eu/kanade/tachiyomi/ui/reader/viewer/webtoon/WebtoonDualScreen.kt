@@ -94,14 +94,16 @@ class WebtoonDualScreen(
      * Shows on the second screen what comes right after the last pixel row of the first one.
      */
     fun sync() {
-        if (!isShowing || adapter.itemCount == 0) return
+        if (!isShowing || adapter.itemCount == 0 || primary.width == 0) return
+        // Pages fit the strip's width, so when the first screen draws it wider, everything on it is taller by as much
+        val scale = (secondary.width.takeIf { it > 0 } ?: contentWidth).toFloat() / primary.width
         val bottom = primary.height
         for (i in 0 until primary.childCount) {
             val child = primary.getChildAt(i)
             if (child.bottom <= bottom) continue
             val position = primary.getChildAdapterPosition(child)
             if (position == RecyclerView.NO_POSITION) continue
-            secondaryLayoutManager.scrollToPositionWithOffset(position, child.top - bottom)
+            secondaryLayoutManager.scrollToPositionWithOffset(position, ((child.top - bottom) * scale).toInt())
             return
         }
         // The strip ends within the first screen

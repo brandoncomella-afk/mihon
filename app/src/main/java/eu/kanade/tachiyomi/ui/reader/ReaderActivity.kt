@@ -8,6 +8,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -96,6 +98,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.LocalPageColorFilter
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.Action
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation.NavigationRegion
+import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.readerBackgroundColor
@@ -403,7 +406,24 @@ class ReaderActivity : BaseActivity() {
         readingModeToast?.cancel()
     }
 
+    /**
+     * Scrolls a long strip while R2 (forward) or L2 (back) is held, faster the further it's pressed.
+     */
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val viewer = viewer as? WebtoonViewer
+        if (viewer != null &&
+            ev.action == MotionEvent.ACTION_MOVE &&
+            (ev.isFromSource(InputDevice.SOURCE_JOYSTICK) || ev.isFromSource(InputDevice.SOURCE_GAMEPAD))
+        ) {
+            val forward = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
+            val back = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
+            viewer.setTriggerScroll(forward - back)
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
     override fun onPause() {
+        (viewer as? WebtoonViewer)?.setTriggerScroll(0f)
         viewModel.saveHistory()
         super.onPause()
     }

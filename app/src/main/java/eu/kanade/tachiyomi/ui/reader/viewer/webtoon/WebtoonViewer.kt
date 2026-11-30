@@ -29,6 +29,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
@@ -92,6 +95,8 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 
     private var dualScreen: WebtoonDualScreen? = null
 
+    private val triggerScroll = TriggerScroll(recycler)
+
     /**
      * Adapter of the recycler view.
      */
@@ -105,6 +110,10 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
 
     init {
         recycler.sidePaddingPercent = simpleLongStrip.page.sidePadding
+        readerPreferences.webtoonDualScreenFillTop.changes()
+            .drop(1)
+            .onEach { applyDualScreenWidth() }
+            .launchIn(scope)
         recycler.setItemViewCacheSize(RECYCLER_VIEW_CACHE_SIZE)
         recycler.isVisible = false // Don't let the recycler layout yet
         recycler.layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
@@ -224,13 +233,35 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             stopDualScreen()
             return
         }
-        // Both screens draw the strip at the width of the narrower one
-        val padding = (frame.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels)
-            .minus(dualScreen.contentWidth).coerceAtLeast(0) / 2
+        applyDualScreenWidth()
+    }
+
+    /**
+     * Sets how wide the first screen draws the strip: as wide as the second one, so the strip lines up across them,
+     * or as wide as the first screen itself, so it's bigger to read.
+     */
+    private fun applyDualScreenWidth() {
+        val dualScreen = dualScreen
+        val padding = if (dualScreen == null || readerPreferences.webtoonDualScreenFillTop.get()) {
+            0
+        } else {
+            (frame.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels)
+                .minus(dualScreen.contentWidth).coerceAtLeast(0) / 2
+        }
         frame.setPadding(padding, 0, padding, 0)
+        recycler.post { this.dualScreen?.sync() }
+    }
+
+    /**
+     * Scrolls the strip on its own, forward for a positive [amount] and back for a negative one, as fast as how far
+     * a trigger is pressed. 0 stops it.
+     */
+    fun setTriggerScroll(amount: Float) {
+        triggerScroll.amount = amount
     }
 
     private fun stopDualScreen() {
+        triggerScroll.amount = 0f
         dualScreen?.dismiss()
         dualScreen = null
         adapter.mirror = null
