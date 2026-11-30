@@ -13,9 +13,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlin.math.min
 
 /**
@@ -73,7 +76,12 @@ class WebtoonDualScreen(
         )
         touchOverlay.setOnTouchListener { _, event -> detector.onTouchEvent(event) }
 
-        val root = FrameLayout(context)
+        // Page views use Compose, which looks these up from the window they're in
+        val root = FrameLayout(context).apply {
+            setViewTreeLifecycleOwner(viewer.activity)
+            setViewTreeViewModelStoreOwner(viewer.activity)
+            setViewTreeSavedStateRegistryOwner(viewer.activity)
+        }
         root.addView(secondary, FrameLayout.LayoutParams(contentWidth, MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         root.addView(touchOverlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         setContentView(root)
