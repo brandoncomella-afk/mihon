@@ -130,6 +130,9 @@ class ReaderActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
 
     companion object {
+        /** How hard a digital R2/L2 press counts as, from 0 to 1: a steady reading pace. */
+        private const val DIGITAL_TRIGGER_SPEED = 0.6f
+
         fun newIntent(context: Context, mangaId: Long?, chapterId: Long?): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
@@ -406,23 +409,55 @@ class ReaderActivity : BaseActivity() {
         readingModeToast?.cancel()
     }
 
+    /** Analog trigger pressure, forward minus back, from the last joystick event. */
+    private var analogTrigger = 0f
+
+    /** Digital trigger buttons held, for when the triggers send button presses instead of pressure. */
+    private var r2Held = false
+    private var l2Held = false
+
+    private fun updateTriggerScroll() {
+        val viewer = viewer as? WebtoonViewer ?: return
+        val digital = (if (r2Held) DIGITAL_TRIGGER_SPEED else 0f) - (if (l2Held) DIGITAL_TRIGGER_SPEED else 0f)
+        viewer.setTriggerScroll(if (analogTrigger != 0f) analogTrigger else digital)
+    }
+
     /**
      * Scrolls a long strip while R2 (forward) or L2 (back) is held, faster the further it's pressed.
      */
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        val viewer = viewer as? WebtoonViewer
-        if (viewer != null &&
+        if (viewer is WebtoonViewer &&
             ev.action == MotionEvent.ACTION_MOVE &&
             (ev.isFromSource(InputDevice.SOURCE_JOYSTICK) || ev.isFromSource(InputDevice.SOURCE_GAMEPAD))
         ) {
             val forward = maxOf(ev.getAxisValue(MotionEvent.AXIS_RTRIGGER), ev.getAxisValue(MotionEvent.AXIS_GAS))
             val back = maxOf(ev.getAxisValue(MotionEvent.AXIS_LTRIGGER), ev.getAxisValue(MotionEvent.AXIS_BRAKE))
-            viewer.setTriggerScroll(forward - back)
+            analogTrigger = forward - back
+            updateTriggerScroll()
         }
         return super.dispatchGenericMotionEvent(ev)
     }
 
+    /**
+     * Holding R2 or L2 as a button (the Thor's digital trigger mode) scrolls at a steady reading speed.
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val code = event.keyCode
+        if (viewer is WebtoonViewer &&
+            (code == android.view.KeyEvent.KEYCODE_BUTTON_R2 || code == android.view.KeyEvent.KEYCODE_BUTTON_L2)
+        ) {
+            val down = event.action == android.view.KeyEvent.ACTION_DOWN
+            if (code == android.view.KeyEvent.KEYCODE_BUTTON_R2) r2Held = down else l2Held = down
+            updateTriggerScroll()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onPause() {
+        analogTrigger = 0f
+        r2Held = false
+        l2Held = false
         (viewer as? WebtoonViewer)?.setTriggerScroll(0f)
         viewModel.saveHistory()
         super.onPause()

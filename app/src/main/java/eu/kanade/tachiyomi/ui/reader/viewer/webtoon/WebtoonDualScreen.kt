@@ -46,6 +46,21 @@ class WebtoonDualScreen(
         contentWidth = min(primaryMetrics.widthPixels, secondaryMetrics.widthPixels)
     }
 
+    /**
+     * Once the bottom screen has been touched it holds the controller focus, so pass the triggers on to the reader.
+     */
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        return viewer.activity.dispatchGenericMotionEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        return when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_BUTTON_R2, android.view.KeyEvent.KEYCODE_BUTTON_L2 ->
+                viewer.activity.dispatchKeyEvent(event)
+            else -> super.dispatchKeyEvent(event)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
