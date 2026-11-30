@@ -139,8 +139,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             recycler.getLocationOnScreen(viewPosition)
             val viewPositionRelativeToWindow = IntArray(2)
             recycler.getLocationInWindow(viewPositionRelativeToWindow)
+            // The frame's side padding, when the dual screen narrows the strip, isn't part of the strip
             val pos = Offset(
-                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0]) / recycler.width,
+                (event.rawX - viewPosition[0] + viewPositionRelativeToWindow[0] - frame.paddingLeft) / recycler.width,
                 (event.rawY - viewPosition[1] + viewPositionRelativeToWindow[1]) / recycler.originalHeight,
             )
             activity.onViewerTap(pos)

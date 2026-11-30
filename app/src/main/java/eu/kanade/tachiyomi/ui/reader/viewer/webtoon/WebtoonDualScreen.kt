@@ -11,6 +11,7 @@ import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -86,6 +87,8 @@ class WebtoonDualScreen(
         root.addView(touchOverlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         setContentView(root)
 
+        primary.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
+        secondary.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
         // Same layout pass as the first screen has finished by now: place the second one beside it
         primary.post { sync() }
     }
@@ -103,14 +106,38 @@ class WebtoonDualScreen(
             if (child.bottom <= bottom) continue
             val position = primary.getChildAdapterPosition(child)
             if (position == RecyclerView.NO_POSITION) continue
-            secondaryLayoutManager.scrollToPositionWithOffset(position, ((child.top - bottom) * scale).toInt())
+            place(position, ((child.top - bottom) * scale).toInt())
             return
         }
         // The strip ends within the first screen
         val last = (primary.layoutManager as LinearLayoutManager).findLastVisibleItemPosition()
         if (last in 0 until adapter.itemCount - 1) {
-            secondaryLayoutManager.scrollToPositionWithOffset(last + 1, 0)
+            place(last + 1, 0)
         }
+    }
+
+    /**
+     * Puts the top of the item at [position] at [offset] on the second screen. Placed again whenever that item's
+     * height changes, like when its image loads in place of a shorter placeholder, but not otherwise, so a layout
+     * this causes doesn't cause another one.
+     */
+    private fun place(position: Int, offset: Int) {
+        val height = secondaryLayoutManager.findViewByPosition(position)?.height ?: -1
+        val key = Triple(position, offset, height)
+        if (key == lastPlaced) return
+        lastPlaced = key
+        secondaryLayoutManager.scrollToPositionWithOffset(position, offset)
+    }
+
+    private var lastPlaced: Triple<Int, Int, Int>? = null
+
+    /** Lines the second screen up again after either screen lays out, as pages load and change height. */
+    private val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { sync() }
+
+    override fun onStop() {
+        primary.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+        secondary.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+        super.onStop()
     }
 
     companion object {
