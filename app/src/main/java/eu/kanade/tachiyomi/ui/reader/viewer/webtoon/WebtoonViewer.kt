@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 import android.graphics.ColorFilter
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -28,6 +29,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.collectChanges
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import logcat.LogPriority
 import mihon.app.di.appGraph
 import tachiyomi.core.common.util.system.logcat
 import java.util.Collections
@@ -211,10 +213,17 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     }
 
     private fun startDualScreen() {
-        val display = WebtoonDualScreen.findDisplay(activity, frame.display) ?: return
+        val display = WebtoonDualScreen.findDisplay(activity) ?: return
         val dualScreen = WebtoonDualScreen(this, display, scrollDistance)
         this.dualScreen = dualScreen
-        dualScreen.show()
+        try {
+            dualScreen.show()
+        } catch (e: WindowManager.InvalidDisplayException) {
+            // The display went away or won't take the window: keep reading on one screen
+            logcat(LogPriority.WARN, e) { "Couldn't show the strip on display ${display.displayId}" }
+            stopDualScreen()
+            return
+        }
         // Both screens draw the strip at the width of the narrower one
         val padding = (frame.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels)
             .minus(dualScreen.contentWidth).coerceAtLeast(0) / 2

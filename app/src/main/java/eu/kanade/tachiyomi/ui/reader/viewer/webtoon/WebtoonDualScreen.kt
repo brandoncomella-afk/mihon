@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
+import android.app.Activity
 import android.app.Presentation
 import android.content.Context
 import android.hardware.display.DisplayManager
@@ -105,11 +106,15 @@ class WebtoonDualScreen(
     companion object {
 
         /**
-         * The display to continue on: the first one that isn't the one [context] is shown on, if any.
+         * The display to continue on: the first one, other than the one [activity] is shown on, that can take a
+         * [Presentation]. The activity's display is used rather than a view's, which has none until it's attached.
          */
-        fun findDisplay(context: Context, current: Display?): Display? {
-            val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            return displayManager.displays.firstOrNull { it.displayId != current?.displayId }
+        fun findDisplay(activity: Activity): Display? {
+            val displayManager = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+            @Suppress("DEPRECATION")
+            val current = activity.windowManager.defaultDisplay
+            return displayManager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+                .firstOrNull { it.displayId != current.displayId }
         }
     }
 }
