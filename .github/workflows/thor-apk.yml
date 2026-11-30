@@ -26,6 +26,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # One fixed debug key, so each build installs over the last one
+      - name: Use the Thor debug key
+        run: mkdir -p ~/.android && cp .github/thor/debug.keystore ~/.android/debug.keystore
+
       - name: Build app
         run: ./gradlew assembleDebug
 

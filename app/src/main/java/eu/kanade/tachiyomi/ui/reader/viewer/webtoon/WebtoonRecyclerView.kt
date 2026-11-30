@@ -39,7 +39,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         set(value) {
             field = value
             if (value && currentScale < DEFAULT_RATE) {
-                zoom(currentScale, DEFAULT_RATE, x, 0f, y, 0f)
+                zoom(currentScale, DEFAULT_RATE, translationX, 0f, y, 0f)
             }
         }
     private val minRate
@@ -51,7 +51,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     var sidePaddingPercent = 0
         set(value) {
             field = value
-            x = getPositionX(x)
+            translationX = getPositionX(translationX)
         }
 
     val sidePaddingPixels: Int
@@ -73,7 +73,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
             originalHeight = MeasureSpec.getSize(heightSpec)
         }
         super.onMeasure(widthSpec, heightSpec)
-        x = getPositionX(x)
+        translationX = getPositionX(translationX)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -133,7 +133,9 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         isZooming = true
         val animatorSet = AnimatorSet()
         val translationXAnimator = ValueAnimator.ofFloat(fromX, toX)
-        translationXAnimator.addUpdateListener { animation -> x = getPositionX(animation.animatedValue as Float) }
+        translationXAnimator.addUpdateListener { animation ->
+            translationX = getPositionX(animation.animatedValue as Float)
+        }
 
         val translationYAnimator = ValueAnimator.ofFloat(fromY, toY)
         translationYAnimator.addUpdateListener { animation -> y = animation.animatedValue as Float }
@@ -161,9 +163,11 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
         if (velocityX != 0) {
             val dx = (distanceTimeFactor * velocityX / 2)
-            val newX = getPositionX(x + dx)
-            val translationXAnimator = ValueAnimator.ofFloat(x, newX)
-            translationXAnimator.addUpdateListener { animation -> x = getPositionX(animation.animatedValue as Float) }
+            val newX = getPositionX(translationX + dx)
+            val translationXAnimator = ValueAnimator.ofFloat(translationX, newX)
+            translationXAnimator.addUpdateListener { animation ->
+            translationX = getPositionX(animation.animatedValue as Float)
+        }
             animatorSet.play(translationXAnimator)
         }
         if (velocityY != 0 && (atFirstPosition || atLastPosition)) {
@@ -183,7 +187,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
     private fun zoomScrollBy(dx: Int, dy: Int) {
         if (dx != 0) {
-            x = getPositionX(x + dx)
+            translationX = getPositionX(translationX + dx)
         }
         if (dy != 0) {
             y = getPositionY(y + dy)
@@ -193,7 +197,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
     private fun setScaleRate(rate: Float) {
         scaleX = rate
         scaleY = rate
-        x = getPositionX(x)
+        translationX = getPositionX(translationX)
     }
 
     fun onScale(scaleFactor: Float) {
@@ -214,10 +218,10 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         }
 
         if (currentScale != DEFAULT_RATE) {
-            x = getPositionX(x)
+            translationX = getPositionX(translationX)
             y = getPositionY(y)
         } else {
-            x = 0f
+            translationX = 0f
             y = 0f
         }
 
@@ -232,7 +236,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
 
     fun onScaleEnd() {
         if (scaleX < minRate) {
-            zoom(currentScale, minRate, x, 0f, y, 0f)
+            zoom(currentScale, minRate, translationX, 0f, y, 0f)
         }
     }
 
@@ -259,7 +263,7 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         fun onDoubleTapConfirmed(ev: MotionEvent) {
             if (!isZooming && doubleTapZoom) {
                 if (scaleX != DEFAULT_RATE) {
-                    zoom(currentScale, DEFAULT_RATE, x, 0f, y, 0f)
+                    zoom(currentScale, DEFAULT_RATE, translationX, 0f, y, 0f)
                     layoutParams.height = MATCH_PARENT
                     halfHeight = originalHeight / 2
                     requestLayout()
